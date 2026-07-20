@@ -22,7 +22,8 @@ fun QuizSuccessScreen(
     totalQuestions: Int,
     maxStreak: Int,
     skipped: Int,
-    onRestartClicked: () -> Unit
+    onRestartClicked: () -> Unit,
+    onFinishClicked: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -150,7 +151,28 @@ fun QuizSuccessScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(48.dp))
+            Spacer(modifier = Modifier.height(36.dp))
+
+            Button(
+                onClick = onFinishClicked,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF4EDEA3),
+                    contentColor = Color(0xFF0F0B3C)
+                )
+            ) {
+                Text(
+                    text = "Finish",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Button(
                 onClick = onRestartClicked,

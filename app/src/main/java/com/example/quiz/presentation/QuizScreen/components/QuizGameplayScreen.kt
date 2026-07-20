@@ -33,9 +33,11 @@ import com.example.quiz.presentation.QuizScreen.QuizState
 @Composable
 fun QuizGameplayScreen(
     quizState: QuizState,
+    isReviewMode: Boolean = false,
     onAnswerSelected: (Int) -> Unit,
     onNextQuestion: () -> Unit,
     onQuestionIndexChanged: (Int) -> Unit,
+    onBackClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "StreakPulse")
@@ -79,7 +81,11 @@ fun QuizGameplayScreen(
 
     var timerProgress by remember(currentIndex) { mutableFloatStateOf(1f) }
 
-    LaunchedEffect(currentIndex, isAnswered) {
+    LaunchedEffect(currentIndex, isAnswered, isReviewMode) {
+        if (isReviewMode) {
+            timerProgress = 1f
+            return@LaunchedEffect
+        }
         if (!isAnswered) {
             val remainingTime = (timerProgress * 2000).toInt()
             if (remainingTime > 0) {
@@ -111,7 +117,35 @@ fun QuizGameplayScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp),
+                .padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Color(0xFF2A244D))
+                    .clickable { onBackClicked() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "←",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = if (isReviewMode) "Review Mode" else "Quiz Arena",
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -241,7 +275,7 @@ fun QuizGameplayScreen(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (!isAnswered) {
+            if (!isReviewMode && !isAnswered) {
                 SkipButton(modifier = Modifier.weight(0.35f)) {
                     onAnswerSelected(-1)
                     onNextQuestion()
@@ -249,11 +283,15 @@ fun QuizGameplayScreen(
             }
             Button(
                 onClick = {
-                    onNextQuestion()
+                    if (isReviewMode && currentIndex == questions.lastIndex) {
+                        onBackClicked()
+                    } else {
+                        onNextQuestion()
+                    }
                 },
-                enabled = isAnswered,
+                enabled = isReviewMode || isAnswered,
                 modifier = Modifier
-                    .weight(if (isAnswered) 1f else 0.65f)
+                    .weight(if (isReviewMode || isAnswered) 1f else 0.65f)
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -264,7 +302,11 @@ fun QuizGameplayScreen(
                 )
             ) {
                 Text(
-                    text = if (currentIndex == questions.lastIndex) "Finish" else "Next Question",
+                    text = if (currentIndex == questions.lastIndex) {
+                        if (isReviewMode) "Finish Review" else "Finish"
+                    } else {
+                        "Next Question"
+                    },
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )

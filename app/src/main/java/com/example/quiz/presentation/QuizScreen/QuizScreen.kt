@@ -1,10 +1,15 @@
 package com.example.quiz.presentation.QuizScreen
+
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.animation.core.tween
-import androidx.compose.runtime.*
 import com.example.quiz.presentation.QuizScreen.components.QuizGameplayScreen
 import com.example.quiz.presentation.QuizScreen.components.QuizSuccessScreen
 import com.example.quiz.presentation.QuizScreen.components.SplashLoadingScnreen
@@ -12,6 +17,7 @@ import com.example.quiz.presentation.QuizScreen.components.SplashLoadingScnreen
 @Composable
 fun QuizScreen(
     viewModel: QuizScreenViewmodel,
+    onBackClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -23,10 +29,14 @@ fun QuizScreen(
         onRestartClicked = viewModel::restartGame,
         onLoadingFinished = viewModel::onLoadingFinished,
         onQuestionIndexChanged = viewModel::updateQuestionIndex,
+        onBackClicked = onBackClicked,
+        onFinishClicked = {
+            viewModel.finishQuiz()
+            onBackClicked()
+        },
         modifier = modifier
     )
 }
-
 
 @Composable
 private fun QuizScreenContent(
@@ -36,6 +46,8 @@ private fun QuizScreenContent(
     onRestartClicked: () -> Unit,
     onLoadingFinished: () -> Unit,
     onQuestionIndexChanged: (Int) -> Unit,
+    onBackClicked: () -> Unit,
+    onFinishClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (state) {
@@ -66,13 +78,20 @@ private fun QuizScreenContent(
             }
             SplashLoadingScnreen(progress = progress)
         }
+        is UiState.ModuleSelection -> {
+            LaunchedEffect(Unit) {
+                onBackClicked()
+            }
+        }
         is UiState.Success -> {
             QuizGameplayScreen(
                 quizState = state.quizState,
+                isReviewMode = state.isReviewMode,
                 onAnswerSelected = onAnswerSelected,
                 onNextQuestion = onNextQuestion,
                 onQuestionIndexChanged = onQuestionIndexChanged,
-                modifier = modifier
+                onBackClicked = onBackClicked,
+                modifier = modifier.fillMaxSize()
             )
         }
         is UiState.Restart -> {
@@ -83,9 +102,9 @@ private fun QuizScreenContent(
                 totalQuestions = quizState.questionList.size,
                 maxStreak = state.maxStreak,
                 skipped = state.Skipped,
-                onRestartClicked = onRestartClicked
+                onRestartClicked = onRestartClicked,
+                onFinishClicked = onFinishClicked
             )
         }
     }
 }
-
